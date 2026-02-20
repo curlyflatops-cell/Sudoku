@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sudoku Solver</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #F5FCFF;
+      margin: 0;
+      padding: 0;
+      text-align: center;
+    }
+    header {
+      background-color: #2C3E50;
+      color: white;
+      padding: 20px 0;
+      font-size: 28px;
+      font-weight: bold;
+      letter-spacing: 2px;
+    }
+    .opening {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 80vh;
+      font-size: 32px;
+      font-weight: bold;
+      color: #2C3E50;
+      cursor: pointer;
+    }
+    .container {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 30px;
+    }
+    .row {
+      display: flex;
+    }
+    .cell {
+      width: 40px;
+      height: 40px;
+      border: 1px solid #333;
+      text-align: center;
+      font-size: 20px;
+      box-sizing: border-box;
+    }
+    .cell:nth-child(3n) {
+      border-right: 2px solid #000;
+    }
+    .row:nth-child(3n) .cell {
+      border-bottom: 2px solid #000;
+    }
+    .buttonContainer {
+      margin-top: 20px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .buttonContainer button {
+      margin: 0 10px;
+      padding: 10px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      background-color: #3498DB;
+      color: white;
+      transition: background-color 0.3s ease;
+    }
+    .buttonContainer button:hover {
+      background-color: #1F618D;
+    }
+    #message {
+      margin-top: 20px;
+      font-size: 24px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <header>Sudoku Solver</header>
+
+
+  <div class="opening" id="opening">Game Start</div>
+
+
+  <div class="container" id="container"></div>
+
+  <div class="buttonContainer" id="buttons">
+    <button id="checkButton">Check</button>
+    <button id="resetButton">Reset</button>
+  </div>
+
+  <div id="message"></div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const container = document.getElementById("container");
+      const opening = document.getElementById("opening");
+      const buttons = document.getElementById("buttons");
+      const messageDiv = document.getElementById("message");
+
+
+      const initialPuzzle = [
+        [5,3,0, 0,7,0, 0,0,0],
+        [6,0,0, 1,9,5, 0,0,0],
+        [0,9,8, 0,0,0, 0,6,0],
+
+        [8,0,0, 0,6,0, 0,0,3],
+        [4,0,0, 8,0,3, 0,0,1],
+        [7,0,0, 0,2,0, 0,0,6],
+
+        [0,6,0, 0,0,0, 2,8,0],
+        [0,0,0, 4,1,9, 0,0,5],
+        [0,0,0, 0,8,0, 0,7,9]
+      ];
+
+      let puzzle = JSON.parse(JSON.stringify(initialPuzzle));
+
+      function createSudokuGrid(puzzle) {
+        container.innerHTML = '';
+        puzzle.forEach((row, rowIndex) => {
+          const rowElement = document.createElement('div');
+          rowElement.classList.add('row');
+          row.forEach((cell, columnIndex) => {
+            const cellElement = document.createElement('input');
+            cellElement.classList.add('cell');
+            cellElement.type = 'text';
+            cellElement.maxLength = 1;
+            cellElement.value = cell !== 0 ? cell : '';
+            if (cell !== 0) {
+              cellElement.disabled = true;
+              cellElement.style.backgroundColor = "#D6EAF8";
+            }
+            rowElement.appendChild(cellElement);
+          });
+          container.appendChild(rowElement);
+        });
+      }
+
+      function getBoardFromInputs() {
+        const rows = container.querySelectorAll('.row');
+        const board = [];
+        rows.forEach(row => {
+          const cells = row.querySelectorAll('.cell');
+          const rowValues = [];
+          cells.forEach(cell => {
+            const val = parseInt(cell.value);
+            rowValues.push(isNaN(val) ? 0 : val);
+          });
+          board.push(rowValues);
+        });
+        return board;
+      }
+
+      function checkSolution(board) {
+        function isValidGroup(group) {
+          const nums = group.filter(n => n !== 0);
+          return nums.length === new Set(nums).size;
+        }
+        for (let row = 0; row < 9; row++) {
+          if (!isValidGroup(board[row])) return false;
+        }
+        for (let col = 0; col < 9; col++) {
+          const column = board.map(row => row[col]);
+          if (!isValidGroup(column)) return false;
+        }
+        for (let blockRow = 0; blockRow < 9; blockRow += 3) {
+          for (let blockCol = 0; blockCol < 9; blockCol += 3) {
+            const block = [];
+            for (let i = 0; i < 3; i++) {
+              for (let j = 0; j < 3; j++) {
+                block.push(board[blockRow + i][blockCol + j]);
+              }
+            }
+            if (!isValidGroup(block)) return false;
+          }
+        }
+        return true;
+      }
+
+      function checkPuzzle() {
+        const board = getBoardFromInputs();
+        if (checkSolution(board)) {
+          messageDiv.textContent = "Great!! 🎉";
+          messageDiv.style.color = "green";
+        } else {
+          messageDiv.textContent = "Wrong ❌";
+          messageDiv.style.color = "red";
+        }
+      }
+
+      function resetPuzzle() {
+        puzzle = JSON.parse(JSON.stringify(initialPuzzle));
+        createSudokuGrid(puzzle);
+        messageDiv.textContent = "";
+      }
+
+      opening.addEventListener("click", function () {
+        opening.style.display = "none";
+        container.style.display = "flex";
+        buttons.style.display = "flex";
+        createSudokuGrid(puzzle);
+      });
+
+      document.getElementById("checkButton").addEventListener("click", checkPuzzle);
+      document.getElementById("resetButton").addEventListener("click", resetPuzzle);
+    });
+  </script>
+
+</body>
+</html>
